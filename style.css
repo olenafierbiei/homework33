@@ -1,0 +1,45 @@
+body {
+  font-family: sans-serif;
+  background: #f4f4f4;
+  padding: 20px;
+}
+.container {
+  max-width: 800px;
+  margin: auto;
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+}
+#search-form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.movie-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+}
+.active {
+  background: #8c6a4a;
+  color: white;
+  border: none;
+}
+#pagination-container {
+  margin: 20px 0;
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+#movie-details {
+  margin-top: 30px;
+  background: #fafafa;
+  padding: 15px;
+  border-radius: 5px;
+}
+.error {
+  color: red;
+  font-weight: bold;
+}
