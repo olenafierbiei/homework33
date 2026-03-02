@@ -1,35 +1,30 @@
-// 1. Оголошуємо константи
-const API_KEY = "YOUR_KEY_HERE"; // ОБОВ'ЯЗКОВО замініть на свій реальний ключ (напр. "5b3a123")
-const BASE_URL = `https://www.omdbapi.com/?apikey=${API_KEY}`;
+const TMDB_API_KEY = "2418edeabf4f69aed978415757398900";
+const BASE_URL = "https://api.themoviedb.org/3";
+const IMAGE_URL = "https://image.tmdb.org/t/p/w200";
 
-// Глобальні змінні
 let currentSearch = "";
-let currentType = "";
 
+// 2. Основна логіка після завантаження сторінки
 document.addEventListener("DOMContentLoaded", () => {
   console.log("DOM завантажено, 2 березня 2026 року");
 
-  // --- ЛОГІКА ФІЛЬМІВ ---
   const searchForm = document.getElementById("search-form");
   if (searchForm) {
     searchForm.addEventListener("submit", function (e) {
       e.preventDefault();
       const titleInput = document.getElementById("movie-title");
-      const typeSelect = document.getElementById("movie-type");
-
-      if (titleInput && typeSelect) {
+      if (titleInput) {
         currentSearch = titleInput.value;
-        currentType = typeSelect.value;
         searchMovies(1);
       }
     });
   }
 
-  // --- ЛОГІКА ВІДГУКІВ (зберігання з 23 лютого) ---
+  // Завантажуємо відгуки (з нашої домовленості 23 лютого)
   displayReviews();
 });
 
-// --- ФУНКЦІЇ ДЛЯ ФІЛЬМІВ ---
+// 3. Функція пошуку фільмів через AJAX
 async function searchMovies(page) {
   try {
     const resultsContainer = document.getElementById("results-container");
@@ -38,52 +33,56 @@ async function searchMovies(page) {
     resultsContainer.innerHTML = "<p>Завантаження...</p>";
 
     const response = await fetch(
-      `${BASE_URL}&s=${encodeURIComponent(currentSearch)}&type=${currentType}&page=${page}`,
+      `${BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(currentSearch)}&page=${page}&language=uk-UA`,
     );
     const data = await response.json();
 
     resultsContainer.innerHTML = "";
 
-    if (data.Response === "True") {
-      data.Search.forEach((movie) => {
+    if (data.results && data.results.length > 0) {
+      data.results.forEach((movie) => {
         const movieDiv = document.createElement("div");
-        movieDiv.classList.add("movie-item");
+        movieDiv.className = "movie-item";
         movieDiv.style.borderBottom = "1px solid #ccc";
-        movieDiv.style.margin = "10px 0";
+        movieDiv.style.padding = "10px 0";
+
+        const poster = movie.poster_path
+          ? IMAGE_URL + movie.poster_path
+          : "https://via.placeholder.com/50x75";
+
         movieDiv.innerHTML = `
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <img src="${movie.Poster !== "N/A" ? movie.Poster : "https://via.placeholder.com/50x75"}" style="width:50px">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <img src="${poster}" style="width:50px; border-radius: 4px;">
                         <div>
-                            <p><strong>${movie.Title}</strong> (${movie.Year})</p>
-                            <button onclick="getDetails('${movie.imdbID}')">Details</button>
+                            <p><strong>${movie.title}</strong> (${movie.release_date ? movie.release_date.split("-")[0] : "Н/Д"})</p>
+                            <button onclick="getDetails('${movie.id}')">Details</button>
                         </div>
                     </div>
                 `;
         resultsContainer.appendChild(movieDiv);
       });
-      renderPagination(data.totalResults, page);
+      renderPagination(data.total_pages, page);
     } else {
-      resultsContainer.innerHTML = `<p class="error">Movie not found! (${data.Error})</p>`;
+      resultsContainer.innerHTML = `<p class="error">Фільмів не знайдено!</p>`;
     }
   } catch (error) {
     console.error("Помилка запиту:", error);
   }
 }
 
-function renderPagination(totalResults, currentPage) {
+// 4. Пагінація
+function renderPagination(totalPages, currentPage) {
   const paginationContainer = document.getElementById("pagination-container");
   if (!paginationContainer) return;
 
   paginationContainer.innerHTML = "";
-  const totalPages = Math.ceil(totalResults / 10);
+  const pagesToDisplay = Math.min(totalPages, 10);
 
-  // Показуємо перші 10 сторінок для зручності
-  for (let i = 1; i <= Math.min(totalPages, 10); i++) {
+  for (let i = 1; i <= pagesToDisplay; i++) {
     const btn = document.createElement("button");
     btn.innerText = i;
     btn.style.margin = "0 3px";
     btn.style.padding = "5px 10px";
-    btn.style.cursor = "pointer";
 
     if (i === currentPage) {
       btn.style.backgroundColor = "#8C6A4A";
@@ -95,22 +94,24 @@ function renderPagination(totalResults, currentPage) {
   }
 }
 
+// 5. Деталі фільму
 window.getDetails = async function (id) {
   const detailsContainer = document.getElementById("movie-details");
   if (detailsContainer) detailsContainer.innerHTML = "Завантаження деталей...";
 
   try {
-    const response = await fetch(`${BASE_URL}&i=${id}&plot=full`);
+    const response = await fetch(
+      `${BASE_URL}/movie/${id}?api_key=${TMDB_API_KEY}&language=uk-UA`,
+    );
     const movie = await response.json();
 
     if (detailsContainer) {
       detailsContainer.innerHTML = `
-                <div style="background: #f9f9f9; padding: 15px; border-radius: 8px; margin-top: 20px;">
-                    <h3>${movie.Title}</h3>
-                    <p><strong>Рейтинг:</strong> ${movie.imdbRating}</p>
-                    <p><strong>Актори:</strong> ${movie.Actors}</p>
-                    <p><strong>Сюжет:</strong> ${movie.Plot}</p>
-                    <img src="${movie.Poster !== "N/A" ? movie.Poster : ""}" style="width:150px">
+                <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin-top: 20px; border: 1px solid #ddd;">
+                    <h3>${movie.title}</h3>
+                    <p><strong>Рейтинг:</strong> ⭐ ${movie.vote_average}</p>
+                    <p><strong>Сюжет:</strong> ${movie.overview || "Опис відсутній."}</p>
+                    ${movie.poster_path ? `<img src="${IMAGE_URL + movie.poster_path}" style="width:150px; border-radius: 8px;">` : ""}
                 </div>
             `;
       detailsContainer.scrollIntoView({ behavior: "smooth" });
@@ -120,12 +121,11 @@ window.getDetails = async function (id) {
   }
 };
 
-// --- ФУНКЦІЯ ВІДГУКІВ (щоб вони не зникали) ---
+// 6. Функція відгуків (LocalStorage)
 function displayReviews() {
   const reviewsList = document.getElementById("reviews-list");
   if (!reviewsList) return;
 
-  // Отримуємо з LocalStorage (якщо немає - порожній масив)
   const savedReviews = JSON.parse(localStorage.getItem("user_reviews")) || [];
   reviewsList.innerHTML = "";
 
